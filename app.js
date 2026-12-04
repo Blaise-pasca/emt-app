@@ -367,7 +367,7 @@ function vRapMensuel(){
   <div class="grid2 sec"><div class="card"><h2>Entrées par catégorie</h2>${tbl(ins)}</div><div class="card"><h2>Sorties par catégorie</h2>${tbl(outs)}</div></div>
   <div class="card sec"><h2>Contributions par membre – année ${y}</h2>${dl.length?`<table class="t"><tr><th>Membre</th><th class="n">FC</th><th class="n">$</th></tr>${dl.map(x=>`<tr><td>${esc(fullName(x.m))}</td><td class="n">${money(x.v.CDF,'CDF')}</td><td class="n">${money(x.v.USD,'USD')}</td></tr>`).join('')}</table>`:'<div class="muted small">Aucune contribution liée à un membre cette année. Choisissez le membre lors de la saisie d\'une dîme ou d\'un don.</div>'}</div>`;
 }
-const APP_VERSION='23/11/2026 – cartes, reçus, journal';
+const APP_VERSION='04/12/2026 – album protégé';
 function vParametres(){
   const c=cfg(),admin=ROLE==='admin';
   const theme=getTheme();
@@ -1815,7 +1815,7 @@ ${meds.length?`<h3 style="color:#14294d;margin:14px 0 6px">Dernières prédicati
 }
 
 /* ---------- tableau de bord personnalisable ---------- */
-function verseDuJour(){const v=cfg().verset||{};if(v.texte)return v;try{const d=new Date(),n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),x=VERSETS[n%VERSETS.length];return{texte:x[1],ref:x[0],auto:1}}catch(e){return{}}}
+function verseDuJour(){const v=cfg().verset||{};if(v.texte&&v.date===today())return v;try{const d=new Date(),n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),x=VERSETS[n%VERSETS.length];return{texte:x[1],ref:x[0],auto:1}}catch(e){return{}}}
 const DBLOCKS=[['today',"À faire aujourd'hui"],['kpis','Chiffres clés'],['quick','Saisie rapide'],['jauges','Jauges (indicateurs)'],['donuts','Graphiques en anneau'],['verset','Verset du jour'],['fin','Histogramme recettes / dépenses'],['resultat','Gain / perte par mois'],['prets','Prêts : encore dû à l\'église'],['crois','Nouveaux membres par mois'],['agenda','7 prochains jours'],['freq','Fréquentation'],['rdv','Rendez-vous du jour'],['salles','Réservations du jour'],['suivis','Suivis en attente'],['anniv','Anniversaires du mois'],['campagnes','Campagnes de dons'],['inscr','Inscriptions aux événements']];
 function dashHidden(){try{const v=localStorage.getItem('emt_dash');return v?JSON.parse(v):['crois']}catch(e){return['crois']}}
 function vDashboard(){
@@ -1953,29 +1953,31 @@ const upErr=e=>e&&e.code==='not_granted'?"Votre rôle ne permet pas d'ajouter de
 function vAlbum(){
   if(UI.album)return albumView(S.albums.find(a=>a.id===UI.album));
   const l=[...S.albums].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  return`<div class="toolbar"><div class="muted small">Cultes, baptêmes, mariages, évangélisation, travaux de la parcelle…</div><span class="sp"></span><button class="btn primary" data-act="newAlbum">+ Nouvel album</button></div>
+  return`<div class="toolbar"><div class="muted small">Cultes, baptêmes, mariages, évangélisation, travaux de la parcelle…</div><span class="sp"></span>${canAlb()?'<button class="btn primary" data-act="newAlbum">+ Nouvel album</button>':''}</div>
   ${l.length?`<div class="grid3">${l.map(a=>{const P=S.photos.filter(p=>p.albumId===a.id),cov=P.find(p=>p.id===a.couverture)||P[0];return`<div class="card" style="padding:0;overflow:hidden;cursor:pointer" data-act="openAlbum" data-id="${a.id}"><div style="aspect-ratio:4/3;background:#e6ecf6 ${cov?`url('${blobUrl(cov.thumb||cov.assetId)}') center/cover`:''};display:grid;place-items:center;color:#8aa">${cov?'':'Aucune photo'}</div><div style="padding:10px 12px"><b>${esc(a.titre)}</b><div class="muted small">${fdate(a.date)} · ${P.length} photo(s)</div></div></div>`}).join('')}</div>`:'<div class="card empty">Aucun album. Créez le premier !</div>'}`;
 }
 function albumView(a){
   if(!a){UI.album=null;return''}
   const P=S.photos.filter(p=>p.albumId===a.id).sort((x,y)=>String(x.at).localeCompare(String(y.at)));
-  return`<div class="toolbar"><button class="btn sm" data-act="closeAlbum">‹ Albums</button><b style="margin-left:6px">${esc(a.titre)}</b><span class="muted small">${fdate(a.date)}</span><span class="sp"></span><button class="btn sm" data-act="editAlbum" data-id="${a.id}">Modifier</button><label class="btn sm primary" style="display:inline-block">${UI.upBusy?'Envoi '+UI.upBusy:'+ Ajouter des photos'}<input type="file" id="photoIn" accept="image/*" multiple style="display:none"></label></div>
+  return`<div class="toolbar"><button class="btn sm" data-act="closeAlbum">‹ Albums</button><b style="margin-left:6px">${esc(a.titre)}</b><span class="muted small">${fdate(a.date)}</span><span class="sp"></span>${canAlb()?`<button class="btn sm" data-act="editAlbum" data-id="${a.id}">Modifier</button><label class="btn sm primary" style="display:inline-block">${UI.upBusy?'Envoi '+UI.upBusy:'+ Ajouter des photos'}<input type="file" id="photoIn" accept="image/*" multiple style="display:none"></label>`:''}</div>
   ${a.description?`<div class="muted" style="margin-bottom:10px">${esc(a.description)}</div>`:''}
   ${P.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px">${P.map((p,i)=>`<div data-act="lightbox" data-i="${i}" style="aspect-ratio:1;border-radius:8px;cursor:pointer;background:#e6ecf6 url('${blobUrl(p.thumb||p.assetId)}') center/cover"${p.legende?` title="${esc(p.legende)}"`:''}></div>`).join('')}</div>`:'<div class="card empty">Aucune photo. Ajoutez-en depuis votre téléphone ou ordinateur (elles sont réduites automatiquement).</div>'}`;
 }
+const canAlb=()=>ROLE==='admin'||(allowed('album')&&!(ROLES[ROLE]||{}).ro&&ROLE!=='fidele');
 function lightbox(i){
   const P=S.photos.filter(p=>p.albumId===UI.album).sort((x,y)=>String(x.at).localeCompare(String(y.at)));const p=P[i];if(!p)return;
-  let el=$('#lbx');if(!el){el=document.createElement('div');el.id='lbx';el.className='modal open';el.style.cssText='background:rgba(0,0,0,.92);z-index:120;align-items:center;flex-direction:column;padding:12px';document.body.appendChild(el)}
-  el.innerHTML=`<div style="display:flex;gap:8px;width:100%;max-width:1000px;color:#fff;align-items:center"><span class="small" style="flex:1">${i+1} / ${P.length}</span><button class="btn sm" id="lbCov">Couverture</button><button class="btn sm" id="lbLeg">Légende</button><button class="btn sm" id="lbDl">Télécharger</button><button class="btn sm danger" id="lbDel">Supprimer</button><button class="btn sm" id="lbX">✕</button></div>
-  <div style="flex:1;display:flex;align-items:center;gap:8px;width:100%;max-width:1000px;min-height:0;margin:10px 0"><button class="btn" id="lbP" ${i?'':'disabled'}>‹</button><img src="${blobUrl(p.assetId)}" style="flex:1;min-width:0;max-height:78vh;object-fit:contain" alt=""><button class="btn" id="lbN" ${i<P.length-1?'':'disabled'}>›</button></div>
-  <div style="color:#fff;min-height:20px">${esc(p.legende||'')}</div>`;
-  const go=j=>lightbox(j);el.querySelector('#lbX').onclick=()=>el.remove();el.querySelector('#lbP').onclick=()=>go(i-1);el.querySelector('#lbN').onclick=()=>go(i+1);
-  el.onkeydown=null;document.onkeydown=e=>{if(!$('#lbx'))return;if(e.key==='ArrowLeft'&&i)go(i-1);if(e.key==='ArrowRight'&&i<P.length-1)go(i+1);if(e.key==='Escape')el.remove()};
+  let el=$('#lbx');if(!el){el=document.createElement('div');el.id='lbx';el.className='lbx';document.body.appendChild(el);document.body.style.overflow='hidden'}
+  const cov=(S.albums.find(x=>x.id===UI.album)||{}).couverture===p.id;
+  el.innerHTML=`<div class="lbx-top"><button class="lbx-ic" id="lbX" aria-label="Fermer">✕</button><span class="lbx-n">${i+1} / ${P.length}</span><span class="sp"></span>${canAlb()?`<button class="lbx-ic" id="lbCov" title="Couverture de l'album">${cov?'★':'☆'}</button><button class="lbx-ic" id="lbLeg" title="Légende">✎</button>`:''}<button class="lbx-ic" id="lbDl" title="Télécharger">⬇</button>${canAlb()?'<button class="lbx-ic del" id="lbDel" title="Supprimer">🗑</button>':''}</div>
+  <div class="lbx-mid"><img src="${blobUrl(p.assetId)}" alt="">${i?'<button class="lbx-arr l" id="lbP" aria-label="Précédente">‹</button>':'<button id="lbP" hidden></button>'}${i<P.length-1?'<button class="lbx-arr r" id="lbN" aria-label="Suivante">›</button>':'<button id="lbN" hidden></button>'}</div>
+  <div class="lbx-cap">${esc(p.legende||'')}</div>`;
+  const close=()=>{el.remove();document.body.style.overflow=''};const go=j=>lightbox(j);el.querySelector('#lbX').onclick=close;el.querySelector('#lbP').onclick=()=>go(i-1);el.querySelector('#lbN').onclick=()=>go(i+1);
+  el.onkeydown=null;document.onkeydown=e=>{if(!$('#lbx'))return;if(e.key==='ArrowLeft'&&i)go(i-1);if(e.key==='ArrowRight'&&i<P.length-1)go(i+1);if(e.key==='Escape')close()};
   let x0=null;el.ontouchstart=e=>x0=e.touches[0].clientX;el.ontouchend=e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(dx>50&&i)go(i-1);else if(dx<-50&&i<P.length-1)go(i+1);x0=null};
-  el.querySelector('#lbCov').onclick=async()=>{const a=S.albums.find(x=>x.id===UI.album);if(await save('albums',{...a,couverture:p.id}))toast('Couverture définie')};
-  el.querySelector('#lbLeg').onclick=()=>{el.remove();openForm({title:'Légende',values:p,fields:[{k:'legende',label:'Légende',full:1}],onSave:d=>save('photos',{...p,...d})})};
+  if(el.querySelector('#lbCov'))el.querySelector('#lbCov').onclick=async()=>{const a=S.albums.find(x=>x.id===UI.album);if(await save('albums',{...a,couverture:p.id})){toast('Couverture définie');go(i)}};
+  if(el.querySelector('#lbLeg'))el.querySelector('#lbLeg').onclick=()=>{el.remove();openForm({title:'Légende',values:p,fields:[{k:'legende',label:'Légende',full:1}],onSave:d=>save('photos',{...p,...d})})};
   el.querySelector('#lbDl').onclick=async()=>{try{const b=await (await fetch(blobUrl(p.assetId))).blob();const dl=await window.claude.use('downloads');await dl.save({filename:`photo-${i+1}.jpg`,data:b})}catch(e){if(!e||e.code!=='declined')toast('Téléchargement indisponible',1)}};
-  el.querySelector('#lbDel').onclick=()=>{el.remove();confirmBox('Supprimer définitivement cette photo ?',async()=>{const A=await getAssets();if(A&&!String(p.assetId).startsWith('blob:')){try{await A.delete(p.assetId);if(p.thumb)await A.delete(p.thumb)}catch(e){toast(e&&e.code==='not_uploader'?'Seul celui qui a ajouté la photo peut la supprimer':'Échec',1);return false}}return removeDoc('photos',p.id)})};
+  if(el.querySelector('#lbDel'))el.querySelector('#lbDel').onclick=()=>{close();confirmBox('Supprimer définitivement cette photo ?',async()=>{const A=await getAssets();if(A&&!String(p.assetId).startsWith('blob:')){try{await A.delete(p.assetId);if(p.thumb)await A.delete(p.thumb)}catch(e){toast(e&&e.code==='not_uploader'?'Seul celui qui a ajouté la photo peut la supprimer':'Échec',1);return false}}return removeDoc('photos',p.id)})};
 }
 async function addPhotos(files){
   const a=UI.album;let n=0;for(const f of files){UI.upBusy=`${n+1}/${files.length}…`;render();try{const r=await uploadPhoto(f);await save('photos',{albumId:a,assetId:r.id,thumb:r.thumb,legende:'',at:new Date().toISOString()});n++}catch(e){toast(upErr(e),1);break}}

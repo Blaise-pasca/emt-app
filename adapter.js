@@ -442,5 +442,25 @@
     if (ev === 'SIGNED_OUT' && started) location.reload();
     if (s && mode !== 'reset') start(s);
   });
-  sb.auth.getSession().then(({ data }) => { if (data.session && mode !== 'reset') start(data.session); else if (!started) drawLogin(); });
+  /* ---------------- Déconnexion automatique après inactivité ---------------- */
+  const IDLE = Math.max(2, +(C.deconnexionMinutes || 15)) * 60000, LK = 'emt_last';
+  let lastAct = Date.now(), warnEl = null;
+  const touch = () => { lastAct = Date.now(); if (warnEl) { warnEl.remove(); warnEl = null; } try { localStorage.setItem(LK, String(lastAct)); } catch (e) {} };
+  let tq = 0; ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'].forEach(ev => addEventListener(ev, () => { if (Date.now() - tq > 5000) { tq = Date.now(); touch(); } else lastAct = Date.now(); }, { passive: true, capture: true }));
+  async function idleLogout() { try { sessionStorage.setItem('emt_idle', '1'); localStorage.removeItem(LK); } catch (e) {} await sb.auth.signOut(); location.hash = ''; location.reload(); }
+  function idleCheck() {
+    if (!started) return; const left = IDLE - (Date.now() - lastAct);
+    if (left <= 0) return idleLogout();
+    if (left <= 60000 && !warnEl) { warnEl = document.createElement('div'); warnEl.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:600;background:#14294d;color:#fff;padding:14px 18px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:14px;max-width:90vw;text-align:center'; warnEl.innerHTML = '🔒 Sans activité, vous serez déconnecté dans 1 minute.<br><b>Touchez l\'écran pour rester connecté.</b>'; document.body.appendChild(warnEl); }
+  }
+  setInterval(idleCheck, 15000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { const t = +localStorage.getItem(LK) || lastAct; lastAct = Math.max(lastAct, t); } catch (e) {} idleCheck(); } });
+  try { if (sessionStorage.getItem('emt_idle')) { sessionStorage.removeItem('emt_idle'); ok = 'Vous avez été déconnecté après ' + Math.round(IDLE / 60000) + ' minutes sans activité. Reconnectez-vous.'; } } catch (e) {}
+
+  sb.auth.getSession().then(async ({ data }) => {
+    let old = 0; try { old = +localStorage.getItem(LK) || 0; } catch (e) {}
+    if (data.session && old && Date.now() - old > IDLE && mode !== 'reset') { await idleLogout(); return; }
+    touch();
+    if (data.session && mode !== 'reset') start(data.session); else if (!started) drawLogin();
+  });
 })();
