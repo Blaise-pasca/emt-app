@@ -88,6 +88,11 @@ a{color:var(--brand)}
 .chip{display:inline-block;padding:1px 7px;border-radius:6px;background:var(--brand-l);color:var(--brand-d);font-size:11px;margin:2px 3px 0 0}
 .empty{padding:28px 16px;text-align:center;color:var(--mu)}
 .pos{color:var(--ok)}.neg{color:var(--bad)}
+.pbar{height:8px;border-radius:6px;background:var(--bd);overflow:hidden}.pbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--ok));border-radius:6px}
+.modnum{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--bd);color:var(--mu);flex:none;font-size:14px}.modnum.ok{background:var(--ok);color:#fff}.modnum.open{background:var(--brand);color:#fff}.row.locked{opacity:.6}
+.lsn p{margin:0 0 10px;line-height:1.65}.lsn-h{font-size:15.5px;margin:16px 0 6px;color:var(--brand-d)}.lsn-q{border-left:3px solid var(--brand);padding:8px 12px;margin:10px 0;font-style:italic;background:var(--brand-l);border-radius:0 8px 8px 0}.lsn-ul{margin:0 0 10px 20px;line-height:1.65;padding:0}
+.qcm-q{padding:10px 0;border-top:1px solid var(--bd)}.qc{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;margin:6px 0;cursor:pointer;background:#fff}.qc input{margin-top:3px;flex:none}.qc:has(input:checked){border-color:var(--brand);background:var(--brand-l)}.qc.good{border-color:var(--ok)!important;background:#eaf6ef!important}.qc.bad{border-color:var(--bad)!important;background:#fbecea!important}
+.qres{padding:10px 12px;border-radius:10px;margin-bottom:10px}.qres.ok{background:#eaf6ef;color:#1d5e3a}.qres.bad{background:#fbecea;color:#8a2a20}
 /* calendar */
 .calhead{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 .calhead .m{font-weight:600;font-size:16px;min-width:150px;text-transform:capitalize}
@@ -229,7 +234,7 @@ body{overflow-x:hidden;-webkit-tap-highlight-color:transparent;touch-action:mani
 .lbx{position:fixed;inset:0;z-index:450;background:#000;display:flex;flex-direction:column;color:#fff;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}.lbx-top{display:flex;align-items:center;gap:6px;padding:10px 10px 6px}.lbx-n{font-size:14px;opacity:.85;white-space:nowrap;margin-left:6px}.lbx-ic{width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;display:grid;place-items:center;cursor:pointer;flex:none}.lbx-ic:active{background:rgba(255,255,255,.3)}.lbx-ic.del{background:rgba(217,83,79,.35)}.lbx-mid{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}.lbx-mid img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-select:none}.lbx-arr{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:28px;line-height:1;cursor:pointer}.lbx-arr.l{left:8px}.lbx-arr.r{right:8px}.lbx-top .sp{flex:1}.lbx-cap{padding:8px 14px 14px;text-align:center;font-size:14px;min-height:20px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=20261121"></script>
+<script src="config.js?v=20261212"></script>
 </head>
 <body>
 <div class="app">
@@ -247,7 +252,7 @@ body{overflow-x:hidden;-webkit-tap-highlight-color:transparent;touch-action:mani
 <div class="modal" id="modal"></div>
 <div class="login" id="login"><div class="lcard" id="lcard"><div class="cn">Chargement…</div></div></div>
 <div class="toast" id="toast"></div>
-<script src="adapter.js?v=20261121"></script>
+<script src="adapter.js?v=20261212"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));</script>
 </body>
 </html>
